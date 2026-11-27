@@ -1,12 +1,18 @@
-import Database from 'better-sqlite3';
-import path from 'path';
-import fs from 'fs';
+import Database from "better-sqlite3";
+import path from "path";
+import fs from "fs";
 
-const DB_PATH = path.resolve('db/bot.db');
+const DB_PATH = path.resolve("db/bot.db");
+const DB_DIR = path.dirname(DB_PATH);
+
+if (!fs.existsSync(DB_DIR)) {
+  fs.mkdirSync(DB_DIR, { recursive: true });
+}
+
 const db = new Database(DB_PATH);
 
-db.pragma('journal_mode = WAL');
-db.pragma('foreign_keys = ON');
+db.pragma("journal_mode = WAL");
+db.pragma("foreign_keys = ON");
 
 export function getDb() {
   return db;
@@ -78,67 +84,104 @@ export function initDb() {
 }
 
 export function migratePengumumanColumns() {
-  const cols = ['target_group_id', 'sent', 'sent_at'];
+  const cols = ["target_group_id", "sent", "sent_at"];
   for (const col of cols) {
     try {
-      db.exec(`ALTER TABLE pengumuman ADD COLUMN ${col} ${col === 'sent' ? 'INTEGER DEFAULT 0' : col === 'sent_at' ? 'TEXT DEFAULT NULL' : 'TEXT DEFAULT ""'}`);
+      db.exec(
+        `ALTER TABLE pengumuman ADD COLUMN ${col} ${col === "sent" ? "INTEGER DEFAULT 0" : col === "sent_at" ? "TEXT DEFAULT NULL" : 'TEXT DEFAULT ""'}`,
+      );
     } catch {}
   }
 }
 
 export function migrateFromJson() {
-  const usersFile = path.resolve('db/users.json');
+  const usersFile = path.resolve("db/users.json");
   if (fs.existsSync(usersFile)) {
     try {
-      const users = JSON.parse(fs.readFileSync(usersFile, 'utf8'));
-      const stmt = db.prepare('INSERT OR IGNORE INTO users (phone) VALUES (?)');
+      const users = JSON.parse(fs.readFileSync(usersFile, "utf8"));
+      const stmt = db.prepare("INSERT OR IGNORE INTO users (phone) VALUES (?)");
       const insert = db.transaction((list) => {
-        for (const u of list) stmt.run(String(u).replace(/[^0-9]/g, ''));
+        for (const u of list) stmt.run(String(u).replace(/[^0-9]/g, ""));
       });
       insert(users);
     } catch {}
   }
 
-  const modsFile = path.resolve('db/moderators.json');
+  const modsFile = path.resolve("db/moderators.json");
   if (fs.existsSync(modsFile)) {
     try {
-      const mods = JSON.parse(fs.readFileSync(modsFile, 'utf8'));
-      const stmt = db.prepare('INSERT OR IGNORE INTO moderators (phone, prodi, default_prodi, name, group_id, created_at) VALUES (?, ?, ?, ?, ?, ?)');
+      const mods = JSON.parse(fs.readFileSync(modsFile, "utf8"));
+      const stmt = db.prepare(
+        "INSERT OR IGNORE INTO moderators (phone, prodi, default_prodi, name, group_id, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+      );
       const insert = db.transaction((data) => {
         for (const [num, mod] of Object.entries(data)) {
-          const clean = String(num).replace(/[^0-9]/g, '');
-          const prodi = (mod.prodi ?? 'SI').toUpperCase();
-          const defProdi = prodi === 'ALL' ? (mod.defaultProdi ?? null) : null;
-          stmt.run(clean, prodi, defProdi, mod.name ?? '', mod.groupId ?? '', mod.createdAt ?? new Date().toISOString());
+          const clean = String(num).replace(/[^0-9]/g, "");
+          const prodi = (mod.prodi ?? "SI").toUpperCase();
+          const defProdi = prodi === "ALL" ? (mod.defaultProdi ?? null) : null;
+          stmt.run(
+            clean,
+            prodi,
+            defProdi,
+            mod.name ?? "",
+            mod.groupId ?? "",
+            mod.createdAt ?? new Date().toISOString(),
+          );
         }
       });
       insert(mods);
     } catch {}
   }
 
-  const tasksFile = path.resolve('db/tasks.json');
+  const tasksFile = path.resolve("db/tasks.json");
   if (fs.existsSync(tasksFile)) {
     try {
-      const tasks = JSON.parse(fs.readFileSync(tasksFile, 'utf8'));
-      const stmt = db.prepare('INSERT OR IGNORE INTO tasks (id, date, course, type, title, meeting, lecturer, has_task, task, link, deadline, note, created_at, has_document, prodi) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+      const tasks = JSON.parse(fs.readFileSync(tasksFile, "utf8"));
+      const stmt = db.prepare(
+        "INSERT OR IGNORE INTO tasks (id, date, course, type, title, meeting, lecturer, has_task, task, link, deadline, note, created_at, has_document, prodi) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      );
       const insert = db.transaction((list) => {
         for (const t of list) {
-          stmt.run(t.id, t.date ?? '—', t.course ?? '—', t.type ?? '—', t.title ?? '—', t.meeting ?? '—', t.lecturer ?? '—', t.hasTask ? 1 : 0, t.task ?? 'Tidak ada tugas', t.link ?? '', t.deadline ?? '—', t.note ?? '', t.createdAt ?? new Date().toISOString(), t.hasDocument ? 1 : 0, t.prodi ?? 'SI');
+          stmt.run(
+            t.id,
+            t.date ?? "—",
+            t.course ?? "—",
+            t.type ?? "—",
+            t.title ?? "—",
+            t.meeting ?? "—",
+            t.lecturer ?? "—",
+            t.hasTask ? 1 : 0,
+            t.task ?? "Tidak ada tugas",
+            t.link ?? "",
+            t.deadline ?? "—",
+            t.note ?? "",
+            t.createdAt ?? new Date().toISOString(),
+            t.hasDocument ? 1 : 0,
+            t.prodi ?? "SI",
+          );
         }
       });
       insert(tasks);
     } catch {}
   }
 
-  const raisingFile = path.resolve('db/raising_users.json');
+  const raisingFile = path.resolve("db/raising_users.json");
   if (fs.existsSync(raisingFile)) {
     try {
-      const raising = JSON.parse(fs.readFileSync(raisingFile, 'utf8'));
-      const stmt = db.prepare('INSERT OR IGNORE INTO raising_users (phone, nim, session_hash, cookie, id_mahasiswa) VALUES (?, ?, ?, ?, ?)');
+      const raising = JSON.parse(fs.readFileSync(raisingFile, "utf8"));
+      const stmt = db.prepare(
+        "INSERT OR IGNORE INTO raising_users (phone, nim, session_hash, cookie, id_mahasiswa) VALUES (?, ?, ?, ?, ?)",
+      );
       const insert = db.transaction((data) => {
         for (const [num, r] of Object.entries(data)) {
-          const clean = String(num).replace(/[^0-9]/g, '');
-          stmt.run(clean, r.nim ?? '', r.sessionHash ?? '', r.cookie ?? '', r.idMahasiswa ?? '');
+          const clean = String(num).replace(/[^0-9]/g, "");
+          stmt.run(
+            clean,
+            r.nim ?? "",
+            r.sessionHash ?? "",
+            r.cookie ?? "",
+            r.idMahasiswa ?? "",
+          );
         }
       });
       insert(raising);

@@ -163,11 +163,11 @@ async function handleTerminalCommand(sock, msg, senderNum, text) {
         terminalSessions.set(outputMsgKey.id, { proc, chatId, senderNum, outputMsgKey });
         const freshText = `💻 *Terminal Output*\n\`\`\`\n${outputBuffer}\n\`\`\``;
         if (freshText !== text) {
-          try { await sock.sendMessage(chatId, { text: freshText, edit: outputMsgKey }); } catch {}
+          try { await sock.sendMessage(chatId, { text: freshText, edit: outputMsgKey }); } catch { }
         }
       } else if (firstSendPromise) {
         const sent = await firstSendPromise;
-        try { await sock.sendMessage(chatId, { text, edit: sent.key }); } catch {}
+        try { await sock.sendMessage(chatId, { text, edit: sent.key }); } catch { }
       } else if (outputMsgKey) {
         try {
           await sock.sendMessage(chatId, { text, edit: outputMsgKey });
@@ -263,7 +263,7 @@ async function connectToWhatsApp() {
   if (!sock.authState.creds.registered) {
     setTimeout(async () => {
       try {
-        const code = await sock.requestPairingCode(config.BOT_NUMBER);
+        const code = await sock.requestPairingCode(config.BOT_NUMBER, "XIRYUUUU");
         log.ok(`Pairing code untuk ${config.BOT_NUMBER}: ${code}`);
         log.info('Buka WhatsApp > Perangkat Tertaut > Tautkan dengan nomor telepon > Masukkan code ini');
       } catch (err) {
