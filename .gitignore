@@ -152,3 +152,6 @@ auth_info_baileys/
 downloads/
 cookies.txt
 cookies/
+
+# Skrip debug lokal berisi sesi/cookie RAISING — jangan pernah di-commit
+check_qr*.cjs
